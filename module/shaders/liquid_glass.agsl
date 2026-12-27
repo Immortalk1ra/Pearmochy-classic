@@ -1,0 +1,164 @@
+// clear liquid glass for the tab bar and mini player: a bending rim with a thin light, and a lens that lifts out as a drop and melts back in
+
+uniform shader content;
+uniform float2 size;
+uniform float margin;
+uniform float radius;
+uniform float density;
+uniform float quality;
+uniform float kind;
+layout(color) uniform half4 chrome;
+layout(color) uniform half4 accent;
+uniform float4 pill;
+uniform float pillShown;
+uniform float pillLift;
+// a finger on a button or a menu: how pressed it is, and how far it's being pulled
+uniform float press;
+uniform float2 pull;
+
+// bound to the module's settings
+uniform float liquidness;
+uniform float tintOpacity;
+// how many tabs share the bar, so the lens knows its resting width
+uniform float tabs;
+
+float roundedBox(float2 p, float2 b, float r) {
+    float2 q = abs(p) - b + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+// a soft minimum, so two shapes melt into one where they meet instead of crossing
+float smoothMin(float a, float b, float k) {
+    float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+    return mix(b, a, h) - k * h * (1.0 - h);
+}
+
+float2 barCenter() { return size * 0.5; }
+float2 barHalf() { return max(size * 0.5 - margin, float2(2.0)); }
+
+// the lens's centre, half size and corner, grown while lifted and squashed while it stretches between tabs
+float4 lensShape(float lift) {
+    float2 pc = float2((pill.x + pill.z) * 0.5, (pill.y + pill.w) * 0.5);
+    float restW = max((size.x - 2.0 * margin - 12.0 * density) / max(tabs, 1.0) - 4.0 * density, 1.0);
+    float stretch = clamp((pill.z - pill.x) / restW - 1.0, 0.0, 1.2);
+    float hx = (pill.z - pill.x) * 0.5 + lift * 7.0 * density + stretch * 2.0 * density * lift;
+    float hy = (pill.w - pill.y) * 0.5 + lift * 15.0 * density - stretch * 4.0 * density;
+    return float4(pc, hx, max(hy, 6.0 * density));
+}
+
+float lensDist(float2 p, float4 lens) {
+    return roundedBox(p - lens.xy, lens.zw, min(lens.z, lens.w));
+}
+
+// the whole glass: the bar, and while the lens is up, the lens melted into it
+float glassDist(float2 p, float hasLens, float4 lens, float lift) {
+    float2 hb = barHalf();
+    float d = roundedBox(p - barCenter(), hb, clamp(radius, 1.0, min(hb.x, hb.y)));
+    if (hasLens > 0.5 && lift > 0.01) {
+        d = smoothMin(d, lensDist(p, lens), 7.0 * density * lift);
+    }
+    return d;
+}
+
+half4 main(float2 p) {
+    float liq = clamp(liquidness, 0.0, 1.0);
+    float lift = clamp(pillLift, 0.0, 1.0);
+    float hasLens = step(0.01, pillShown) * step(pill.x + 1.0, pill.z) * step(pill.y + 1.0, pill.w);
+    float4 lens = hasLens > 0.5 ? lensShape(lift) : float4(0.0, 0.0, 1.0, 1.0);
+
+    float d = glassDist(p, hasLens, lens, lift);
+    float aa = 0.7 * density;
+    float shape = 1.0 - smoothstep(-aa, aa, d);
+    if (shape < 0.002) {
+        return half4(0.0);
+    }
+
+    // a pure black theme would make the glass black, so it never tints darker than a dark grey
+    float3 tint = max(float4(chrome).rgb, float3(0.12, 0.12, 0.13));
+    // round buttons are lit from inside instead, dark ones read as holes over a cover's colours
+    float isButton = step(2.5, kind) * step(kind, 3.5);
+    float isMenu = step(3.5, kind);
+    tint = mix(tint, float3(1.0), isButton);
+    float dLens = hasLens > 0.5 ? lensDist(p, lens) : 1e5;
+    float inLens = hasLens > 0.5 ? (1.0 - smoothstep(-aa, aa, dLens)) * pillShown : 0.0;
+
+    // low quality: one read, a tint and a faint edge, nothing else
+    if (quality < 0.5) {
+        float4 plain = float4(content.eval(p));
+        plain.rgb = mix(plain.rgb, tint * plain.a, clamp(tintOpacity + 0.25, 0.2, 0.7));
+        plain.rgb += float3(0.10 * inLens) * plain.a;
+        float edge = 1.0 - smoothstep(0.0, 1.2 * density, abs(d));
+        plain.rgb = clamp(plain.rgb + float3(0.10 * edge) * plain.a, 0.0, 1.0);
+        return half4(plain * shape);
+    }
+
+    // the rim is a band in from the edge; the lifted lens has a thicker one, like a drop
+    float rimW = mix(14.0, 18.0, inLens * lift) * density;
+    // a small button's rim is most of it, a menu's is wide and soft
+    rimW = mix(rimW, min(radius * 0.72, 13.0 * density), isButton);
+    rimW = mix(rimW, 22.0 * density, isMenu);
+    float depth = clamp(-d / rimW, 0.0, 1.0);
+    float bend = pow(1.0 - depth, 2.4);
+
+    float2 sampleP = p;
+    float2 n = float2(0.0);
+    if (depth < 1.0) {
+        float e = 1.0 * density;
+        float dx = glassDist(p + float2(e, 0.0), hasLens, lens, lift) - glassDist(p - float2(e, 0.0), hasLens, lens, lift);
+        float dy = glassDist(p + float2(0.0, e), hasLens, lens, lift) - glassDist(p - float2(0.0, e), hasLens, lens, lift);
+        float2 g = float2(dx, dy);
+        n = dot(g, g) > 1e-6 ? normalize(g) : float2(0.0);
+        // the rim reaches out and pulls in what lies just past the edge, the way a thick glass edge does
+        float strength = mix(7.0, 14.0, inLens * lift) * density * (0.35 + 0.65 * liq);
+        strength *= 1.0 + isButton * (0.5 + 0.7 * press) + isMenu * (1.0 + 0.9 * press);
+        sampleP = p + n * bend * strength;
+    }
+
+    // the lifted lens zooms in a touch on what's under it
+    if (inLens > 0.001 && lift > 0.01) {
+        sampleP = mix(sampleP, lens.xy + (sampleP - lens.xy) * 0.9, inLens * lift * liq);
+    }
+
+    // colours split a little at the rim, much more on the lifted lens's edge
+    float spread = bend * density * (0.8 + 5.5 * inLens * lift) * liq;
+    float4 col;
+    if (spread > 0.25) {
+        float2 off = n * spread;
+        float4 r = float4(content.eval(sampleP + off));
+        float4 g = float4(content.eval(sampleP));
+        float4 b = float4(content.eval(sampleP - off));
+        col = float4(r.r, g.g, b.b, g.a);
+    } else {
+        col = float4(content.eval(sampleP));
+    }
+
+    // a little more colour, the way glass makes what's behind it look richer
+    float luma = dot(col.rgb, float3(0.2126, 0.7152, 0.0722));
+    col.rgb = mix(float3(luma), col.rgb, 1.18);
+
+    // the body's tint, thinner the clearer the glass is and gone inside the lifted lens
+    float body = mix(tintOpacity + 0.3, tintOpacity, liq) * (1.0 - 0.85 * inLens * lift);
+    body = mix(body, 0.13 + 0.12 * press, isButton);
+    body = mix(body, 0.52, isMenu);
+    col.rgb = mix(col.rgb, tint * col.a, clamp(body, 0.0, 0.75));
+
+    // the settled selection is a soft lighter pill that fades as it lifts into the clear lens
+    col.rgb += float3(0.09 * inLens * (1.0 - lift)) * col.a;
+
+    // a thin light along the edge, brightest where it faces the light (top left) and its opposite (bottom right)
+    float line = 1.0 - smoothstep(0.0, 1.3 * density, abs(d + 0.6 * density));
+    float facing = dot(n, normalize(float2(-0.55, -0.83)));
+    // pulled glass turns to catch the light on the side it's pulled to
+    facing = clamp(facing + dot(n, pull) / (90.0 * density), -1.0, 1.0);
+    float spec = 0.06 + 0.40 * pow(max(facing, 0.0), 3.0) + 0.22 * pow(max(-facing, 0.0), 3.0);
+    spec *= 1.0 + 0.5 * isButton + 0.35 * isMenu;
+    // the lens's rim catches more light than the bar's
+    spec *= 1.0 + 0.8 * inLens * lift;
+    col.rgb = clamp(col.rgb + float3(spec * line) * col.a, 0.0, 1.0);
+
+    // a soft inner shade along the bottom gives the glass some thickness
+    float shade = (1.0 - depth) * max(n.y, 0.0) * 0.08 * (1.0 - inLens * lift);
+    col.rgb = col.rgb * (1.0 - shade);
+
+    return half4(col * shape);
+}

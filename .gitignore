@@ -1,0 +1,4 @@
+# apple does not allow sharing sf pro, add your own copy
+module/fonts/
+__pycache__/
+.DS_Store
