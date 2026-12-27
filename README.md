@@ -1,6 +1,8 @@
 # Pearmochy
 
-A look module for [Mochy](https://github.com/realidkroo/Mochy-Music): a liquid glass tab bar, menus that grow out of what you tap, grouped settings and a full width player. Every part has a setting.
+A look module for [Mochy](https://github.com/realidkroo/Mochy-Music): a liquid glass tab bar, menus that grow out of what you tap, grouped settings and a player whose cover runs down behind the controls. It has its own layouts for sideways phones and tablets. Every part has a setting.
+
+The ready made zip is in [Releases](https://github.com/realidkroo/pearmochy/releases).
 
 ## Build
 
