@@ -1,0 +1,18 @@
+# Pearmochy
+
+A look module for [Mochy](https://github.com/realidkroo/Mochy-Music): a liquid glass tab bar, menus that grow out of what you tap, grouped settings and a full width player. Every part has a setting.
+
+## Build
+
+```bash
+pip install pillow
+./build.sh   # makes pearmochy.mochyymodule.zip next to this folder
+```
+
+Then add the zip in Mochy under Settings, Modules, Add from a file.
+
+## Font
+
+SF Pro isn't included, since Apple doesn't allow sharing it. Without it Pearmochy uses Mochy's own font. To use SF Pro, put `SFProDisplay-Regular.otf` and `SFProDisplay-Bold.otf` in `module/fonts/` before you build.
+
+Not made by or connected to Apple.
