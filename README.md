@@ -16,3 +16,5 @@ Then add the zip in Mochy under Settings, Modules, Add from a file.
 SF Pro isn't included, since Apple doesn't allow sharing it. Without it Pearmochy uses Mochy's own font. To use SF Pro, put `SFProDisplay-Regular.otf` and `SFProDisplay-Bold.otf` in `module/fonts/` before you build.
 
 Not made by or connected to Apple.
+
+# YOU MUST PUBLISH THE SOURCE CODE AND LINK THE MODULE TO YOUR GITHUB PAGE IF YOU ARE FORKING, PLEASE!
