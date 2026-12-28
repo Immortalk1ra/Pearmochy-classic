@@ -323,7 +323,186 @@ def draw_translate(d, s):
     d.line([(s * 0.60, s * 0.57), (s * 0.79, s * 0.80)], fill=T, width=lw)
 
 
+def round_line(d, pts, lw, fill=W):
+    # a line with round ends and corners, the way every one of these icons is drawn
+    d.line(pts, fill=fill, width=int(lw), joint="curve")
+    for x, y in pts:
+        d.ellipse([x - lw / 2, y - lw / 2, x + lw / 2, y + lw / 2], fill=fill)
+
+
+def note(d, s, x, y, h, lw):
+    # one eighth note: its head at the bottom left of the stem, a flag off the top
+    head = h * 0.19
+    d.ellipse([x - head * 1.25, y - head * 0.9, x + head * 0.75, y + head * 0.9], fill=W)
+    stem = x + head * 0.75 - lw / 2
+    round_line(d, [(stem, y), (stem, y - h * 0.80)], lw)
+    rounded_polygon(d, [(stem - lw / 2, y - h * 0.86), (stem + h * 0.34, y - h * 0.98), (stem + h * 0.34, y - h * 0.74), (stem - lw / 2, y - h * 0.60)], lw * 0.42)
+
+
+def draw_row_playlists(d, s):
+    lw = s * 0.075
+    for y, end in ((0.22, 0.50), (0.42, 0.50), (0.62, 0.36)):
+        round_line(d, [(s * 0.08, s * y), (s * end, s * y)], lw)
+    note(d, s, s * 0.66, s * 0.80, s * 0.72, lw)
+
+
+def draw_row_songs(d, s):
+    note(d, s, s * 0.44, s * 0.82, s * 0.80, s * 0.085)
+
+
+def draw_row_artists(d, s):
+    # a stage microphone leaning to the right
+    lw = s * 0.075
+    r = s * 0.17
+    cx, cy = s * 0.68, s * 0.30
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=W)
+    d.line([(s * 0.47, s * 0.27), (s * 0.71, s * 0.51)], fill=T, width=int(s * 0.05))
+    rounded_polygon(d, [(s * 0.45, s * 0.36), (s * 0.62, s * 0.53), (s * 0.23, s * 0.83), (s * 0.15, s * 0.75)], lw * 0.45)
+    rounded_polygon(d, [(s * 0.455, s * 0.46), (s * 0.52, s * 0.525), (s * 0.27, s * 0.73), (s * 0.245, s * 0.705)], s * 0.004, fill=T)
+    round_line(d, [(s * 0.18, s * 0.80), (s * 0.07, s * 0.91)], lw)
+    round_line(d, [(s * 0.46, s * 0.62), (s * 0.46, s * 0.93)], lw)
+
+
+def draw_row_albums(d, s):
+    lw = int(s * 0.075)
+    round_line(d, [(s * 0.32, s * 0.08), (s * 0.68, s * 0.08)], s * 0.06)
+    round_line(d, [(s * 0.25, s * 0.20), (s * 0.75, s * 0.20)], s * 0.065)
+    d.rounded_rectangle([s * 0.15, s * 0.31, s * 0.85, s * 0.95], radius=s * 0.13, outline=W, width=lw)
+
+
+def draw_row_downloaded(d, s):
+    lw = s * 0.075
+    d.ellipse([s * 0.07, s * 0.07, s * 0.93, s * 0.93], outline=W, width=int(lw))
+    round_line(d, [(s * 0.50, s * 0.29), (s * 0.50, s * 0.70)], lw)
+    round_line(d, [(s * 0.34, s * 0.55), (s * 0.50, s * 0.71), (s * 0.66, s * 0.55)], lw)
+
+
+def draw_row_local(d, s):
+    lw = int(s * 0.075)
+    d.rounded_rectangle([s * 0.24, s * 0.05, s * 0.76, s * 0.95], radius=s * 0.13, outline=W, width=lw)
+    round_line(d, [(s * 0.43, s * 0.165), (s * 0.57, s * 0.165)], s * 0.05)
+
+
+def draw_row_folders(d, s):
+    lw = s * 0.075
+    rounded_polygon(d, [(s * 0.06, s * 0.18), (s * 0.40, s * 0.18), (s * 0.49, s * 0.28), (s * 0.94, s * 0.28), (s * 0.94, s * 0.84), (s * 0.06, s * 0.84)], s * 0.09)
+    rounded_polygon(d, [(s * 0.06 + lw, s * 0.43), (s * 0.94 - lw, s * 0.43), (s * 0.94 - lw, s * 0.84 - lw), (s * 0.06 + lw, s * 0.84 - lw)], s * 0.03, fill=T)
+    rounded_polygon(d, [(s * 0.06 + lw, s * 0.18 + lw), (s * 0.37, s * 0.18 + lw), (s * 0.45, s * 0.28 + lw), (s * 0.94 - lw, s * 0.28 + lw), (s * 0.94 - lw, s * 0.365), (s * 0.06 + lw, s * 0.365)], s * 0.004, fill=T)
+
+
+def draw_row_genres(d, s):
+    # two notes held together by a beam
+    lw = s * 0.075
+    head = s * 0.13
+    for x, y in ((0.24, 0.80), (0.72, 0.70)):
+        d.ellipse([s * x - head, s * y - head * 0.8, s * x + head, s * y + head * 0.8], fill=W)
+    left, right = s * 0.24 + head - lw / 2, s * 0.72 + head - lw / 2
+    round_line(d, [(left, s * 0.80), (left, s * 0.24)], lw)
+    round_line(d, [(right, s * 0.70), (right, s * 0.14)], lw)
+    rounded_polygon(d, [(left - lw / 2, s * 0.20), (right + lw / 2, s * 0.08), (right + lw / 2, s * 0.27), (left - lw / 2, s * 0.39)], lw * 0.4)
+
+
+def draw_row_imported(d, s):
+    # a cloud with something coming down out of it
+    lw = s * 0.075
+    for grow, fill in ((0, W), (-lw, T)):
+        for x, y, r in ((0.28, 0.50, 0.21), (0.52, 0.36, 0.26), (0.75, 0.52, 0.19)):
+            q = s * r + grow
+            d.ellipse([s * x - q, s * y - q, s * x + q, s * y + q], fill=fill)
+        d.rounded_rectangle([s * 0.27 , s * 0.44 - grow, s * 0.76, s * 0.71 + grow], radius=s * 0.03, fill=fill)
+    d.rectangle([s * 0.40, s * 0.60, s * 0.60, s * 0.76], fill=T)
+    round_line(d, [(s * 0.50, s * 0.50), (s * 0.50, s * 0.92)], lw)
+    round_line(d, [(s * 0.37, s * 0.80), (s * 0.50, s * 0.93), (s * 0.63, s * 0.80)], lw)
+
+
+def draw_row_history(d, s):
+    lw = s * 0.075
+    d.ellipse([s * 0.07, s * 0.07, s * 0.93, s * 0.93], outline=W, width=int(lw))
+    round_line(d, [(s * 0.50, s * 0.26), (s * 0.50, s * 0.52), (s * 0.67, s * 0.62)], lw)
+
+
+def draw_row_cached(d, s):
+    # a small bolt in a ring: already here, plays at once
+    d.ellipse([s * 0.07, s * 0.07, s * 0.93, s * 0.93], outline=W, width=int(s * 0.075))
+    rounded_polygon(d, [(s * 0.56, s * 0.24), (s * 0.32, s * 0.54), (s * 0.48, s * 0.54), (s * 0.44, s * 0.76), (s * 0.68, s * 0.46), (s * 0.52, s * 0.46)], s * 0.012)
+
+
+def draw_new_playlist(d, s):
+    # a plus in a filled circle in front of a list
+    lw = s * 0.075
+    r = s * 0.20
+    d.ellipse([s * 0.26 - r, s * 0.27 - r, s * 0.26 + r, s * 0.27 + r], fill=W)
+    round_line(d, [(s * 0.26, s * 0.17), (s * 0.26, s * 0.37)], s * 0.055, fill=T)
+    round_line(d, [(s * 0.16, s * 0.27), (s * 0.36, s * 0.27)], s * 0.055, fill=T)
+    for y, start in ((0.17, 0.58), (0.38, 0.58), (0.63, 0.10), (0.86, 0.10)):
+        round_line(d, [(s * start, s * y), (s * 0.92, s * y)], lw)
+
+
+def draw_sort(d, s):
+    lw = s * 0.08
+    for y, half in ((0.24, 0.40), (0.50, 0.28), (0.76, 0.15)):
+        round_line(d, [(s * (0.5 - half), s * y), (s * (0.5 + half), s * y)], lw)
+
+
+def draw_torch(d, s):
+    rounded_polygon(d, [(s * 0.30, s * 0.04), (s * 0.70, s * 0.04), (s * 0.70, s * 0.13), (s * 0.30, s * 0.13)], s * 0.03)
+    rounded_polygon(d, [(s * 0.30, s * 0.18), (s * 0.70, s * 0.18), (s * 0.70, s * 0.27), (s * 0.61, s * 0.41), (s * 0.61, s * 0.96), (s * 0.39, s * 0.96), (s * 0.39, s * 0.41), (s * 0.30, s * 0.27)], s * 0.035)
+    d.rounded_rectangle([s * 0.455, s * 0.47, s * 0.545, s * 0.67], radius=s * 0.045, fill=T)
+    d.ellipse([s * 0.47, s * 0.49, s * 0.53, s * 0.55], fill=W)
+
+
+def draw_mic(d, s):
+    lw = round(s * 0.075)
+    d.rounded_rectangle([s * 0.345, s * 0.06, s * 0.655, s * 0.62], radius=s * 0.155, outline=W, width=lw)
+    d.arc([s * 0.2, s * 0.2, s * 0.8, s * 0.8], 0, 180, fill=W, width=lw)
+    for x in (0.2, 0.8):
+        round_line(d, [(s * x + (lw / 2 if x < 0.5 else -lw / 2), s * 0.42), (s * x + (lw / 2 if x < 0.5 else -lw / 2), s * 0.5)], lw)
+    d.line([(s * 0.5, s * 0.8), (s * 0.5, s * 0.92)], fill=W, width=lw)
+    round_line(d, [(s * 0.34, s * 0.925), (s * 0.66, s * 0.925)], lw)
+
+
+def draw_explicit(d, s):
+    d.rounded_rectangle([s * 0.08, s * 0.08, s * 0.92, s * 0.92], radius=s * 0.17, fill=W)
+    lw = s * 0.095
+    for y in (0.29, 0.5, 0.71):
+        d.rounded_rectangle([s * 0.37, s * y - lw / 2, s * 0.66, s * y + lw / 2], radius=lw * 0.2, fill=T)
+    d.rectangle([s * 0.37, s * 0.29 - lw / 2, s * 0.37 + lw, s * 0.71 + lw / 2], fill=T)
+
+
+def draw_camera(d, s):
+    rounded_polygon(d, [(s * 0.34, s * 0.14), (s * 0.66, s * 0.14), (s * 0.74, s * 0.30), (s * 0.26, s * 0.30)], s * 0.05)
+    d.rounded_rectangle([s * 0.03, s * 0.23, s * 0.97, s * 0.85], radius=s * 0.13, fill=W)
+    d.ellipse([s * 0.29, s * 0.32, s * 0.71, s * 0.74], fill=T)
+    d.ellipse([s * 0.365, s * 0.395, s * 0.635, s * 0.665], fill=W)
+    d.ellipse([s * 0.80, s * 0.31, s * 0.88, s * 0.39], fill=T)
+
+
+def make_favourites():
+    # the picture of the favourites list: a red star on near white
+    big = 480 * 3
+    art = Image.new("RGBA", (big, big), (238, 239, 242, 255))
+    rounded_polygon(ImageDraw.Draw(art), star_points(big * 0.5, big * 0.525, big * 0.305, big * 0.13), big * 0.02, fill=(230, 60, 70, 255))
+    art.resize((480, 480), Image.LANCZOS).convert("RGB").save(os.path.join(OUT, "favourites.png"))
+
+
 icons = {
+    "row-playlists.png": draw_row_playlists,
+    "row-artists.png": draw_row_artists,
+    "row-albums.png": draw_row_albums,
+    "row-songs.png": draw_row_songs,
+    "row-downloaded.png": draw_row_downloaded,
+    "row-local.png": draw_row_local,
+    "row-folders.png": draw_row_folders,
+    "row-genres.png": draw_row_genres,
+    "row-imported.png": draw_row_imported,
+    "row-history.png": draw_row_history,
+    "row-cached.png": draw_row_cached,
+    "new-playlist.png": draw_new_playlist,
+    "sort.png": draw_sort,
+    "torch.png": draw_torch,
+    "explicit.png": draw_explicit,
+    "mic.png": draw_mic,
+    "camera.png": draw_camera,
     "chevron-down.png": draw_chevron_down,
     "chevron-back.png": draw_chevron_back,
     "plus.png": draw_plus,
@@ -354,4 +533,5 @@ icons = {
 for fname, fn in icons.items():
     make_icon(fname, fn)
 make_module_art()
-print(f"Generated {len(icons) + 2} assets in {OUT}")
+make_favourites()
+print(f"Generated {len(icons) + 3} assets in {OUT}")
