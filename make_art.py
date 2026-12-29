@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generates crisp SF-Symbols-proportioned Cupertino icons, module icon, and banner."""
+"""Generates crisp SF-Symbols-proportioned Cupertino icons. icon.png and banner.png are drawn by hand and never touched here."""
 
 import math
 import os
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 OUT = os.path.join(os.path.dirname(__file__), "module", "images")
 os.makedirs(OUT, exist_ok=True)
@@ -221,55 +221,6 @@ def draw_lossless(d, s):
             y = y0 + math.sin(t * math.pi * 2) * s * 0.07
             pts.append((x, y))
         d.line(pts, fill=W, width=lw, joint="curve")
-
-
-def make_module_art():
-    sz = 512
-    icon = Image.new("RGBA", (sz, sz), (10, 10, 14, 255))
-    for (cx, cy, rad, col) in [
-        (150, 160, 220, (250, 45, 72, 235)),
-        (370, 180, 210, (56, 163, 255, 225)),
-        (260, 390, 220, (130, 90, 255, 200)),
-    ]:
-        blob = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
-        bd = ImageDraw.Draw(blob)
-        bd.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=col)
-        blob = blob.filter(ImageFilter.GaussianBlur(72))
-        icon = Image.alpha_composite(icon, blob)
-    glass = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(glass)
-    gd.rounded_rectangle([86, 156, 426, 356], radius=100, fill=(255, 255, 255, 42), outline=(255, 255, 255, 145), width=4)
-    # overflowing liquid drop bubble in icon
-    gd.rounded_rectangle([120, 128, 286, 384], radius=82, fill=(255, 255, 255, 58), outline=(120, 210, 255, 190), width=4)
-    gd.polygon([(310, 206), (382, 256), (310, 306)], fill=(255, 255, 255, 245))
-    icon = Image.alpha_composite(icon, glass)
-    icon.save(os.path.join(OUT, "icon.png"))
-
-    bw, bh = 1280, 540
-    banner = Image.new("RGBA", (bw, bh), (8, 8, 12, 255))
-    for (cx, cy, rad, col) in [
-        (280, 180, 320, (250, 45, 72, 210)),
-        (680, 270, 340, (56, 163, 255, 205)),
-        (1040, 190, 300, (140, 80, 255, 195)),
-    ]:
-        blob = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
-        bd = ImageDraw.Draw(blob)
-        bd.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=col)
-        blob = blob.filter(ImageFilter.GaussianBlur(110))
-        banner = Image.alpha_composite(banner, blob)
-    fg = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
-    fd = ImageDraw.Draw(fg)
-    fd.rounded_rectangle([210, 320, 1070, 444], radius=62, fill=(255, 255, 255, 34), outline=(255, 255, 255, 130), width=3)
-    # overflowing liquid lens droplet
-    fd.rounded_rectangle([395, 294, 595, 470], radius=88, fill=(255, 255, 255, 54), outline=(120, 215, 255, 210), width=4)
-    fd.rounded_rectangle([210, 196, 1070, 294], radius=49, fill=(255, 255, 255, 30), outline=(255, 255, 255, 115), width=3)
-    fd.rounded_rectangle([234, 214, 296, 276], radius=14, fill=(255, 255, 255, 175))
-    fd.rounded_rectangle([320, 226, 530, 244], radius=9, fill=(255, 255, 255, 215))
-    fd.rounded_rectangle([320, 254, 440, 268], radius=7, fill=(255, 255, 255, 115))
-    fd.polygon([(954, 226), (988, 245), (954, 264)], fill=(255, 255, 255, 235))
-    fd.polygon([(1006, 228), (1032, 245), (1006, 262)], fill=(255, 255, 255, 200))
-    banner = Image.alpha_composite(banner, fg)
-    banner.save(os.path.join(OUT, "banner.png"))
 
 
 def draw_chevron_down(d, s):
@@ -544,6 +495,5 @@ icons = {
 
 for fname, fn in icons.items():
     make_icon(fname, fn)
-make_module_art()
 make_favourites()
-print(f"Generated {len(icons) + 3} assets in {OUT}")
+print(f"Generated {len(icons) + 1} assets in {OUT}")
