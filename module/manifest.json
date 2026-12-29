@@ -1,7 +1,7 @@
 {
  "id": "cupertino",
  "name": "Pearmochy",
- "version": "2.3.0",
+ "version": "2.3.1",
  "description": "A whole different app: a liquid glass tab bar you can reshape, move or hide, menus that grow out of what you tap, glassy switches and sliders, grouped settings, and a Now Playing whose cover runs down behind the controls. Made for phones, sideways and tablets too. Every part has a setting.",
  "author": "Mochy",
  "category": "Interface",
@@ -5700,7 +5700,7 @@
    "shadow": 24,
    "grow": "$menuGrow|source",
    "stiffness": 380,
-   "damping": 0.78,
+   "damping": 0.74,
    "rows": {
     "height": 36.8,
     "padding": 22,
@@ -5742,15 +5742,54 @@
   },
   "header": [
    {
-    "type": "text",
-    "text": "{clock} {day}",
-    "size": 21,
-    "weight": "semibold",
-    "color": "#FFFFFF",
+    "type": "stack",
     "align": "center",
-    "lines": 1,
-    "lineHeight": 1.2,
-    "y": 34
+    "blocks": [
+     {
+      "type": "image",
+      "image": "images/lock.png",
+      "width": 19,
+      "height": 19,
+      "fit": "fit",
+      "tint": "#FFFFFF",
+      "y": -7
+     },
+     {
+      "type": "row",
+      "gap": 12,
+      "y": 32,
+      "blocks": [
+       {
+        "type": "space",
+        "grow": true
+       },
+       {
+        "type": "text",
+        "text": "{clock}",
+        "size": 23,
+        "weight": "bold",
+        "color": "#FFFFFF",
+        "lines": 1,
+        "wrap": true,
+        "lineHeight": 1.2
+       },
+       {
+        "type": "text",
+        "text": "{day}",
+        "size": 23,
+        "weight": "semibold",
+        "color": "#CCFFFFFF",
+        "lines": 1,
+        "wrap": true,
+        "lineHeight": 1.2
+       },
+       {
+        "type": "space",
+        "grow": true
+       }
+      ]
+     }
+    ]
    }
   ],
   "blocks": [
@@ -5773,6 +5812,11 @@
      "fade": 0.9,
      "shade": 0.2,
      "ramp": 0.14
+    },
+    "top": {
+     "blur": 34,
+     "to": 0.46,
+     "shade": 0.56
     }
    },
    {
