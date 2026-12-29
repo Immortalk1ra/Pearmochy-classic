@@ -108,21 +108,9 @@ float3 rim(float3 c, float a, float d, float2 n, float strength) {
     return c * (1.0 - 0.80 * line * side);
 }
 
-// what makes a menu a thick piece of glass and not a sheet of paper: lamplight from the top left that comes out again at the bottom right, and an edge that darkens where it turns away
-float3 depth(float3 c, float a, float d, float2 n, float2 u, float strength) {
-    float2 lamp = float2(-0.50, -0.866);
-    float to = clamp(dot(n, lamp), 0.0, 1.0);
-    float away = clamp(-dot(n, lamp), 0.0, 1.0);
-    float turned = 1.0 - max(to, away);
-    float wide = exp(min(d, 0.0) / (11.0 * density));
-    float close = exp(min(d, 0.0) / (3.2 * density));
-    float hair = 1.0 - smoothstep(0.25 * density, 1.0 * density, abs(d + 0.7 * density));
-    c *= 1.0 - 0.30 * wide * turned;
-    float3 lit = clamp(c * 1.5 + 0.5, 0.0, 1.0);
-    c += lit * (wide * (to * to * 0.075 + away * away * 0.060) + close * (to * to * 0.12 + away * away * 0.11) + hair * (pow(to, 3.0) * 0.42 + pow(away, 3.0) * 0.34)) * strength * a;
-    // the body itself is a little lighter towards the lamp
-    c += float3(0.040 * clamp(0.35 + dot(u, lamp), 0.0, 1.0)) * a;
-    return c;
+// a menu's body is a little lighter towards a lamp at the top left, so it isn't a flat sheet; its edge stays the thin one everything else has
+float3 lampLight(float3 c, float a, float2 u) {
+    return c + float3(0.040 * clamp(0.35 + dot(u, float2(-0.50, -0.866)), 0.0, 1.0)) * a;
 }
 
 // the whole bar or panel at q with the bare page round it, so the lens can look at the bar from above and see its edges
@@ -140,25 +128,22 @@ float4 scene(float2 q, float isButton, float isMenu, float held) {
     float2 n = boxNormal(q - mid, hb, r);
     float liq = clamp(liquidness, 0.0, 1.0);
     float lip = mix(16.0 * density, min(hb.x, hb.y) * 0.8, isButton);
-    lip = mix(lip, 26.0 * density, isMenu);
+    lip = mix(lip, 20.0 * density, isMenu);
     // while it grows it's one round drop, its edge reaches nearly to the middle
     lip = min(mix(lip, min(hb.x, hb.y) * 0.9, morph), min(hb.x, hb.y));
     float bend = refraction(clamp(-d / lip, 0.0, 1.0));
     float2 at = q - n * bend * lip * 1.35 * (0.35 + 0.65 * liq) * (1.0 + 0.25 * press);
     float4 col = float4(content.eval(at));
     float a = col.a;
-    // a thick edge splits the light a little, a moving one more
-    float thick = max(isMenu, morph);
-    float spread = bend * (2.2 + 5.0 * morph) * density * splitting * liq * thick;
+    // the edge only splits the light while it moves
+    float spread = bend * 7.0 * density * splitting * liq * morph;
     if (spread > 0.4 && quality > 0.5) {
         col.r = float(content.eval(at - n * spread).r);
         col.b = float(content.eval(at + n * spread).b);
     }
     col.rgb = glassBody(col.rgb, a, isMenu, held);
     col.rgb = rim(col.rgb, a, d, n, 1.0 + 0.35 * press);
-    if (thick > 0.004) {
-        col.rgb = mix(col.rgb, depth(col.rgb, a, d, n, (q - mid) / hb, 1.0 + 0.7 * morph), thick);
-    }
+    col.rgb = lampLight(col.rgb, a * isMenu, (q - mid) / hb);
     // pulled glass catches a little more light on the side it's pulled to
     float lean = clamp(dot(n, pull) / (90.0 * density), 0.0, 1.0);
     col.rgb += float3(0.10 * lean * exp(min(d, 0.0) / (3.0 * density))) * a;
@@ -236,16 +221,17 @@ half4 main(float2 p) {
 
     // low quality: one read, the same body and a faint edge, nothing bends
     if (quality < 0.5) {
-        // a menu still bends and catches light, there's only ever one of it on the screen
-        if (max(isMenu, morph) > 0.004) {
-            return half4(scene(p, isButton, isMenu, lift) * shape);
-        }
         float4 plain = float4(content.eval(p));
         plain.rgb = glassBody(plain.rgb, plain.a, isMenu, lift);
         plain.rgb *= 1.0 - 0.45 * inLens * (1.0 - lift);
         plain.rgb += float3(0.06 * inLens * lift) * plain.a;
         float edge = 1.0 - smoothstep(0.0, 1.2 * density, abs(whole));
         plain.rgb = clamp(plain.rgb + float3(0.10 * edge) * plain.a, 0.0, 1.0);
+        plain.rgb = lampLight(plain.rgb, plain.a * isMenu, (p - size * 0.5) / barHalf());
+        // a menu on its way out still bends the page, there's only ever one of it and only for a moment
+        if (morph > 0.004) {
+            plain = mix(plain, scene(p, isButton, isMenu, lift), smoothstep(0.0, 0.35, morph));
+        }
         return half4(plain * shape);
     }
 

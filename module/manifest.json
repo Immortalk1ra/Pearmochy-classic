@@ -1,8 +1,8 @@
 {
  "id": "cupertino",
  "name": "Pearmochy",
- "version": "2.3.1",
- "description": "A whole different app: a liquid glass tab bar you can reshape, move or hide, menus that grow out of what you tap, glassy switches and sliders, grouped settings, and a Now Playing whose cover runs down behind the controls. Made for phones, sideways and tablets too. Every part has a setting.",
+ "version": "2.3.2",
+ "description": "Pear mochy for Mochy, Apple looking like stuff",
  "author": "Mochy",
  "category": "Interface",
  "flairs": [
