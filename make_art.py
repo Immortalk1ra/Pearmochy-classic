@@ -477,6 +477,17 @@ def draw_camera(d, s):
     d.ellipse([s * 0.80, s * 0.31, s * 0.88, s * 0.39], fill=T)
 
 
+def draw_lock(d, s):
+    # 36 wide and 51 tall in the reference's pixels, a filled body under a thin open bow
+    u = s * 0.9 / 51
+    cx, top = s / 2, s * 0.05
+    lw = 5 * u
+    half = 13.5 * u
+    d.rounded_rectangle([cx - half, top, cx + half, top + 40 * u], radius=half, fill=W)
+    d.rounded_rectangle([cx - half + lw, top + lw, cx + half - lw, top + 40 * u], radius=half - lw, fill=T)
+    d.rounded_rectangle([cx - 18 * u, top + 21 * u, cx + 18 * u, top + 51 * u], radius=5.5 * u, fill=W)
+
+
 def make_favourites():
     # the picture of the favourites list: a red star on near white
     big = 480 * 3
@@ -500,6 +511,7 @@ icons = {
     "new-playlist.png": draw_new_playlist,
     "sort.png": draw_sort,
     "torch.png": draw_torch,
+    "lock.png": draw_lock,
     "explicit.png": draw_explicit,
     "mic.png": draw_mic,
     "camera.png": draw_camera,
