@@ -1,4 +1,4 @@
-Pearmochy Classic
+# Pearmochy Classic
 
 The richness of Pearmochy. The simplicity of Mochy.
 
@@ -6,7 +6,7 @@ Pearmochy Classic is a modified fork of "Pearmochy" (https://github.com/The-Moch
 
 The goal isn't to completely redesign Mochy. It's to enhance it without taking away what makes Mochy feel like Mochy.
 
-✨ Design Philosophy
+## ✨ Design Philosophy
 
 Rich UI, Native Vibes.
 
@@ -17,36 +17,13 @@ Pearmochy Classic combines two design approaches:
 
 The result is an enhanced Mochy experience that feels familiar rather than completely redesigned.
 
-Features
-
-Liquid Glass
-
-- Two independently selectable glass modes.
-- Pearmochy Glass with customisable visual properties.
-- VitroGlass-based custom glass mode.
-- Adjustable refraction, blur and colour effects.
-- Improved glass visibility on dark surfaces.
-
-UI Customisation
-
-- Pearmochy-inspired settings interface.
-- Rich switches, sliders and customisation controls.
-- Preserved native Mochy appearance on Home and Mochy screens.
-- Enhanced dock and player visual presentation.
-
-Visual Experience
-
-- Preserves Mochy's original animations and transitions.
-- Maintains the familiar Mochy atmosphere.
-- Focuses on subtle enhancements rather than unnecessary visual changes.
-
-Project Status
+## Project Status
 
 Pearmochy Classic is an ongoing project.
 
 Some planned features and improvements may not yet be implemented or supported by the current Mochy module API.
 
-Installation
+# Installation
 
 1. Download the latest ".mochyymodule.zip" from "Releases" (../../releases).
 2. Open Mochy.
