@@ -58,8 +58,6 @@ Pearmochy Classic is based on the original "Pearmochy" (https://github.com/The-M
 - Additional glass-effect reference: "VitroGlass" (https://github.com/vitroglass)
 - Platform: "Mochy Music" (https://github.com/The-Mochy-Projects)
 
-Thanks to the original developers and contributors whose work made this project possible.
-
 This project is an independent modification and is not an official release of the original Pearmochy developers.
 
 License
