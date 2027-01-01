@@ -42,11 +42,11 @@ cd Pearmochy-Classic
 
 Install the required dependency:
 
-pip install pillow
+`pip install pillow`
 
 Build the module:
 
-./build.sh
+`./build.sh`
 
 The generated module archive can then be imported into Mochy.
 
