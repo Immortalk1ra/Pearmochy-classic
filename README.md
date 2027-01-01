@@ -25,7 +25,7 @@ Some planned features and improvements may not yet be implemented or supported b
 
 # Installation
 
-1. Download the latest ".mochyymodule.zip" from "Releases" (../../releases).
+1. Download the latest ".mochyymodule.zip" from [https://github.com/Immortalk1ra/Pearmochy-classic/releases/tag/v0.1.0-beta.1].
 2. Open Mochy.
 3. Navigate to Settings → Modules.
 4. Import the downloaded module.
