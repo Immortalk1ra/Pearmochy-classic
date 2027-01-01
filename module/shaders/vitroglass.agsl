@@ -1,0 +1,245 @@
+// glass.agsl: liquid glass for mochy's bars (nav bar, mini player, wide bar).
+//
+// Based on Vitro by itshedimisawi (https://github.com/itshedimisawi/vitro).
+// Changes: one shape instead of up to 8, no joined shapes, no shadow pass, no touch response,
+// no own blur (mochy hands over `content` already blurred), uniforms in dp,
+// and always the dark material (mochy has no light mode) instead of reading the backdrop's tone.
+// The calibrated material constants are Vitro's.
+
+uniform shader content;
+uniform float2 size;
+uniform float margin;
+uniform float radius;
+uniform float density;
+uniform float kind;
+layout(color) uniform half4 chrome;
+
+// set from the manifest (dp unless said otherwise)
+uniform float bevel;       // how far from the rim content is bent, 12
+uniform float depth;       // how far it is pulled at the rim, 26
+uniform float falloff;     // how fast the pull eases off: 3 = sharper, 2 = gentler, smoother edge
+uniform float dispersion;  // colour split at the rim, 0 = off
+uniform float saturation;  // 1 = unchanged
+uniform float veil;        // how much the material lifts, -1 to 1
+uniform float highlight;   // strength of the lit rim
+uniform float rimFloor;    // how much of the rim is lit all round: 0.11 = corners only; 0.6 = an even outline
+uniform float rimWidth;    // thickness of the lit rim in dp, about 1 to 2
+uniform float rimVivid;    // how much the rim pushes the colour behind it, 0.58 = normal
+uniform float rimCorners;  // 0 = lit all round as before, 1 = lit only where the edge faces the light (top left and bottom right)
+uniform float rimReach;    // 0 = off. Above 0: the rim fades with distance from the top left and bottom right corners, reaching this share of the bar's height
+uniform float rimThick;    // thickness multiplier for the rim light: 0 = no rim, 1 = the style's own thickness
+uniform float glow;        // a soft light just inside the edge all the way round, 0 = off
+uniform float glowWidth;   // how far in it reaches, in dp
+uniform float glowShape;   // inner glow: 0 = off, 1 = on the top and bottom edges only, 2 = on every edge (its strength is set by glow)
+uniform float lightMode;   // where the rim light comes from: 0 = the top left and bottom right, 1 = straight above and below
+uniform float tintAlpha;   // share of mochy's bar colour mixed in
+uniform float dimming;     // black veil, 0 to 1
+uniform float miniCorner;  // 0 = pill. Above 0: the mini player's corner radius in dp
+uniform float navCorner;   // 0 = pill. Above 0: the nav bar's corner radius in dp (needs the module's own bar, see the manifest)
+uniform float4 pill;       // the lit tab's box in pixels: left, top, right, bottom. Declaring it makes mochy leave its own marker out, so it is drawn below
+uniform float pillShown;   // how visible the lit tab's marker is, 0 to 1
+uniform float pillLift;    // how far a finger lifts it, 0 to 1
+uniform float pillGlass;   // the lit tab's marker: 0 = a flat white one, 1 = it turns into bending glass only while a finger is on it, 2 = bending glass all the time
+uniform float pillOwn;     // 1 = the glass pill is plain glass: no rim, and it ignores Rim light, Rim light width and Inner glow
+uniform float blurDp;      // the glass blur in dp, from the Blurriness slider: the edge bend fades out between about 6 and 14 dp, and past that the glass is flat
+
+float signedDistance(float2 p, float2 halfSize, float r) {
+    float2 q = abs(p) - halfSize + float2(r);
+    return length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - r;
+}
+
+float2 outward(float2 p, float2 halfSize, float r) {
+    float2 q = abs(p) - halfSize + float2(r);
+    float2 s = float2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
+    if (q.x > 0.0 && q.y > 0.0) {
+        return normalize(q) * s;
+    }
+    return q.x > q.y ? float2(s.x, 0.0) : float2(0.0, s.y);
+}
+
+half4 main(float2 coord) {
+    float bendKeep = 1.0 - smoothstep(6.0, 14.0, blurDp);
+    float2 c = size * 0.5;
+    float2 halfSize = size * 0.5 - float2(margin);
+    float2 p = coord - c;
+
+    // the mini player can have rounded-rectangle corners like mochy's own instead of a pill, and keeps a sane corner while it opens
+    float r = radius;
+    if (kind > 0.5 && kind < 1.5) {
+        // The mini player's glass grows with the sheet while the player opens, so its corner can't be a share of
+        // its current height or it would balloon. Start from the corner the pill has at rest (64 dp tall), then
+        // follow mochy's own clip: 20 dp, easing toward square as the sheet fills the screen.
+        float pillPx = 64.0 * density;
+        float grown = max(2.0 * halfSize.y - pillPx, 0.0);
+        float r0 = miniCorner > 0.0 ? miniCorner * density : 0.5 * pillPx;
+        float clipR = 20.0 * density * (1.0 - clamp(grown / (830.0 * density), 0.0, 1.0));
+        r = min(radius, mix(r0, min(r0, clipR), clamp(grown / (48.0 * density), 0.0, 1.0)));
+    } else if (kind < 0.5 && navCorner > 0.0) {
+        // the nav bar: the module's own bar is clipped to a 20 dp rounded rectangle, and this picks rectangle or pill inside it
+        r = min(radius, navCorner * density);
+    }
+
+    float sd = signedDistance(p, halfSize, r);
+    float cover = 1.0 - smoothstep(-0.75, 0.75, sd);
+    if (cover <= 0.0) {
+        return half4(0.0);
+    }
+
+    float inset = max(-sd, 0.0);
+    float bevelPx = max(bevel * density, 1.0);
+    float rimEnd = (0.5 + rimWidth * rimThick) * density;
+    float slope = 1.0 - clamp(inset / bevelPx, 0.0, 1.0);
+
+    // Only pixels near the rim need the surface direction, the bend and the rim light.
+    // Everything further in (most of the bar) skips that work.
+    float2 shift = float2(0.0);
+    float edge = 0.0;
+    if (inset < max(bevelPx, rimEnd)) {
+        float2 dir = outward(p, halfSize, r);
+        // Content is pulled toward the centre: fully at the outline, easing to nothing at `bevel`.
+        // (A sharper falloff, slope^3, bends harder at the edge. mochy's copy of the backdrop is
+        // lower resolution, so a gentler falloff keeps the stretched rim from showing its pixels.)
+        shift = -dir * depth * density * pow(slope, falloff) * bendKeep;
+        float rim = rimThick > 0.0 ? 1.0 - smoothstep(0.5 * density, rimEnd, inset) : 0.0;
+        float facing = lightMode > 0.5 ? -dir.y : -0.7071 * (dir.x + dir.y);
+        // how squarely this bit of edge faces the light (or the opposite way); in corners mode only the
+        // arcs nearly face-on stay lit, so the long straight sides and the other two corners go dark
+        float lit = mix(abs(facing), smoothstep(0.7, 1.0, abs(facing)), rimCorners);
+        if (rimReach > 0.0) {
+            // lit near the top left and bottom right corners and fading out along the edges from there
+            float reach = max(rimReach * 2.0 * halfSize.y, 1.0);
+            float corner = min(length(p - float2(-halfSize.x, -halfSize.y)), length(p - halfSize));
+            lit = min(lit * (1.0 - smoothstep(0.0, reach, corner)) * 1.25, 1.0);
+        }
+        edge = rim * (rimFloor + (1.0 - rimFloor) * lit) * highlight;
+    }
+
+    float2 lo = float2(0.5);
+    float2 hi = size - float2(0.5);
+
+    // Colours split apart where the content is pulled; elsewhere all three are read in one go.
+    float fringe = 2.0 * dispersion;
+    float3 color;
+    if (fringe == 0.0 || slope == 0.0 || bendKeep <= 0.0) {
+        color = float3(content.eval(clamp(c + p + shift, lo, hi)).rgb);
+    } else {
+        color = float3(
+            content.eval(clamp(c + p + shift * (1.0 - fringe), lo, hi)).r,
+            content.eval(clamp(c + p + shift, lo, hi)).g,
+            content.eval(clamp(c + p + shift * (1.0 + fringe), lo, hi)).b
+        );
+    }
+
+    float3 weights = float3(0.2126, 0.7152, 0.0722);
+    if (saturation != 1.0) {
+        color = max(mix(float3(dot(color, weights)), color, saturation), 0.0);
+    }
+    float luma = min(dot(color, weights), 1.0);
+
+    // Dark glass deepens colours, lifts black a little and holds bright content down.
+    float3 deep = color * (1.0 + veil);
+    if (veil >= 0.0) {
+        float t = 1.0 - luma;
+        float t2 = t * t;
+        float t4 = t2 * t2;
+        float t8 = t4 * t4;
+        float lift = 0.19 * t8 * t8;
+        float k = max(luma - 0.33, 0.0);
+        float shade = k * sqrt(k);
+        float3 vivid = max(mix(float3(luma), color, 1.0 + 0.18 * veil), 0.0);
+        deep = max(vivid * (1.0 + 0.08 * veil) + veil * (lift - shade), 0.0);
+    }
+    if (edge > 0.0) {
+        // the rim: a glint that is strongest on dark content, which only ever adds light
+        float3 deepSeen = min(deep, 1.0);
+        float deepLit = clamp(dot(deepSeen, weights), 0.02, 1.0);
+        float3 deepVivid = max(mix(float3(deepLit), deepSeen, 1.0 + rimVivid * edge), 0.0);
+        deep += max(deepVivid * (1.0 + edge * (0.35 + 0.12 / deepLit)) - deepSeen, 0.0);
+    }
+    color = deep;
+
+    // inner glow: light that is brightest at the edge and fades gently inward, even all round (unlike the rim line)
+    float glowAmount = glowShape > 0.5 ? glow : 0.0;
+    float glowAdded = 0.0;
+    if (glowAmount > 0.0) {
+        float glowPx = max(glowWidth * density, 1.0);
+        if (inset < glowPx) {
+            float g = 1.0 - smoothstep(0.0, glowPx, inset);
+            float w = 1.0;
+            if (glowShape < 1.5) {
+                // top and bottom only: weight by how squarely this bit of edge faces straight up or down
+                float2 gd = outward(p, halfSize, r);
+                w = smoothstep(0.4, 0.95, abs(gd.y));
+            }
+            glowAdded = g * sqrt(g) * w * glowAmount;
+            color += float3(glowAdded);
+        }
+    }
+
+    if (tintAlpha > 0.0) {
+        color = mix(color, float3(chrome.rgb), tintAlpha);
+    }
+    if (dimming > 0.0) {
+        color *= 1.0 - dimming;
+    }
+    // The lit tab's marker, drawn here as mochy's own is (white at 10%, growing a little under a finger). Its corners follow
+    // the bar: a stadium, or concentric with the bar's rounded corner when the nav bar is a rounded rectangle.
+    if (pillShown > 0.0 && pill.z > pill.x) {
+        float grow = pillLift * 3.0 * density;
+        float2 pc = float2((pill.x + pill.z) * 0.5, (pill.y + pill.w) * 0.5);
+        float2 ph = float2((pill.z - pill.x) * 0.5 + grow, (pill.w - pill.y) * 0.5 + grow);
+        float pr = ph.y;
+        if (kind < 0.5 && navCorner > 0.0) {
+            float gap = max(pc.y - ph.y - margin, 0.0);
+            pr = clamp(navCorner * density - gap, 0.0, ph.y);
+        }
+        float pd = signedDistance(coord - pc, ph, pr);
+        float pm = 1.0 - smoothstep(-0.75, 0.75, pd);
+        float pa = clamp(0.1 * (1.0 + 0.7 * pillLift), 0.0, 1.0) * pillShown * pm;
+        float3 flatColor = mix(color, float3(1.0), pa);
+        // pillGlass 1: flat at rest, turning into glass while a finger is on it (pillLift) and settling back, as on iOS.
+        // pillGlass 2: glass all the time.
+        float gl = pillGlass > 1.5 ? 1.0 : (pillGlass > 0.5 ? smoothstep(0.0, 1.0, clamp(pillLift * 1.6, 0.0, 1.0)) : 0.0);
+        if (gl <= 0.0) {
+            color = flatColor;
+        } else if (pm > 0.0) {
+            // A glass pill: the picture behind is pulled toward its centre at the rim (as on the bars), it is a touch
+            // lighter with a soft sheen from the top, and it has a lit rim that follows the Rim bend and Rim light choices.
+            float3 gc = color;
+            float k = pillShown * pm;
+            float pin = max(-pd, 0.0);
+            float2 pdir = outward(coord - pc, ph, pr);
+            float pbevel = max(min(ph.y, bevel * density), 1.0);
+            float pslope = 1.0 - clamp(pin / pbevel, 0.0, 1.0);
+            float2 pshift = -pdir * depth * 0.6 * density * pow(pslope, falloff) * (1.0 + 0.5 * pillLift) * bendKeep;
+            float3 plain = float3(content.eval(clamp(coord, lo, hi)).rgb);
+            float3 bent = float3(content.eval(clamp(coord + pshift, lo, hi)).rgb);
+            gc += (bent - plain) * k;
+            gc = mix(gc, float3(1.0), 0.05 * (1.0 + 0.7 * pillLift) * k);
+            float v = clamp((coord.y - (pc.y - ph.y)) / (2.0 * ph.y), 0.0, 1.0);
+            gc += float3(0.045 * (1.0 - v) * k);
+            // The pill is small, so its rim is much finer than the bar's, and softer. On its own (pillOwn) it is plain glass:
+            // no rim, and the Inner glow under it is taken back out.
+            if (pillOwn > 0.5) {
+                gc -= float3(glowAdded) * k;
+            } else {
+                float prw = clamp(0.35 * rimWidth * rimThick, 0.3, 1.0);
+                float prim = rimThick > 0.0 ? 1.0 - smoothstep(0.5 * density, (0.5 + prw) * density, pin) : 0.0;
+                float pf = lightMode > 0.5 ? -pdir.y : -0.7071 * (pdir.x + pdir.y);
+                float plit = mix(abs(pf), smoothstep(0.7, 1.0, abs(pf)), rimCorners);
+                float pedge = prim * (rimFloor + (1.0 - rimFloor) * plit) * highlight;
+                gc = mix(gc, float3(1.0), clamp(0.45 * pedge * k, 0.0, 1.0));
+            }
+            color = mix(flatColor, gc, gl);
+        }
+    }
+
+    // Mochy's own hairline is switched off in the manifest: it follows the mini player's fixed rounded-rectangle
+    // clip, so a pill-shaped glass showed it floating outside the pill. This one follows the glass's own shape.
+    if (inset < 2.5) {
+        color = mix(color, float3(1.0), 0.05 * (1.0 - smoothstep(1.6, 2.4, inset)));
+    }
+    color = clamp(color, 0.0, 1.0);
+
+    return half4(half3(color * cover), half(cover));
+}
